@@ -1,7 +1,7 @@
 import { MODES, type ModeId } from '../data/config';
 import type { Session, View } from '../online/session';
 import { slotList, type PartyState } from '../party/party';
-import { teamOfSlot } from '../party/rules';
+import { hasTeams, teamOfSlot } from '../party/rules';
 
 /** Modes a party can queue for. Solo is offline, so it is not listed. */
 const ONLINE_MODES: readonly ModeId[] = ['duo', 'squad', 'ffa'];
@@ -142,6 +142,7 @@ function partyPanel(view: View, session: Session): Node[] {
     );
   }
   children.push(el('ul', { class: 'slots' }, slotRows(view, party, session)));
+  children.push(voiceRow(view, party, session));
   if (!party.started) {
     children.push(el('p', { class: 'muted' }, 'Teams are random when the match starts. Use Switch places to move.'));
   }
@@ -175,6 +176,7 @@ function slotRows(view: View, party: PartyState, session: Session): Node[] {
       member.id !== me &&
       !party.started &&
       (view.role === 'host' || view.role === 'member');
+    const canMute = member !== null && member.id !== me;
     const row = el('li', { class: member?.id === me ? 'slot me' : 'slot' }, [
       el('span', { class: 'team' }, label),
       el('span', { class: 'who' }, who),
@@ -185,10 +187,25 @@ function slotRows(view: View, party: PartyState, session: Session): Node[] {
             view.swapWaiting === member.id,
           )
         : null,
+      canMute && member
+        ? button(
+            view.voice.muted.includes(member.id) ? 'Unmute' : 'Mute',
+            () => session.toggleMute(member.id),
+          )
+        : null,
     ]);
     rows.push(row);
   });
   return rows;
+}
+
+/** Mic and, in team modes, the All button. Only shown once the party exists. */
+function voiceRow(view: View, party: PartyState, session: Session): Node {
+  const micButton = button(view.voice.micOn ? 'Mic on' : 'Mic off', () => void session.toggleMic());
+  const allButton = hasTeams(party.mode)
+    ? button(view.voice.allOn ? 'All: on' : 'All: team only', () => session.toggleAll())
+    : null;
+  return el('div', { class: 'row' }, [micButton, allButton]);
 }
 
 function friendsPanel(view: View, session: Session): Node[] {
