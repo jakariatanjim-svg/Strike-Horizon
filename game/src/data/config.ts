@@ -88,6 +88,26 @@ export const LOOT_TEMP = {
 } as const;
 
 /**
+ * Combat numbers for the solo match. Every value is TEMP: a first guess so the
+ * flow can be played and tuned, not a balance decision.
+ */
+export const COMBAT_TEMP = {
+  playerHp: 100,
+  botHp: 100,
+  playerSpeed: 5.5,
+  botSpeed: 3.2,
+  botFireSeconds: 1.2,
+  botHitChance: 0.3,
+  botDamage: 8,
+  botSightMeters: 30,
+  botEngageMeters: 16,
+  eyeHeight: 1.6,
+  playerRadius: 0.4,
+  lookRadiansPerPixel: 0.0045,
+  pitchLimit: 1.4,
+} as const;
+
+/**
  * Online settings. The project has no server of its own, so every service here
  * is a free public one. See the report for what each one was checked against.
  */
