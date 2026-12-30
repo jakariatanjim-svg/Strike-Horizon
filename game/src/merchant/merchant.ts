@@ -1,22 +1,21 @@
 import { findGun } from '../data/guns';
-import { spendTaka, type SaveData } from '../save/format';
+import { GUN_PRICES, sellValue } from '../data/prices';
+import { addTaka, spendTaka, type SaveData } from '../save/format';
 
 /**
- * Merchant purchases as pure save updates. Only the two big-gun slots can be
- * bought, with TAKA. Pistols and knives are never sold here.
+ * Merchant rules as pure save updates.
  *
- * Prices are not settled yet, so MERCHANT_PRICES is empty on purpose: until a
- * price is added for a gun, buying it is refused.
+ * - Buying: only primary and secondary big guns, paid in TAKA.
+ * - Settling a match: every looted gun is sold to the merchant, except that a
+ *   pistol or a melee weapon may be kept in the stash for a later match.
+ *   Big guns cannot be kept.
  */
 
-/** TEMP: gun id to TAKA price. Empty until the prices are confirmed. */
-export const MERCHANT_PRICES: Readonly<Record<string, number>> = {};
-
-export type MerchantError = 'not-sold' | 'no-price' | 'slots-full' | 'unknown-gun';
+export type MerchantError = 'not-sold' | 'unknown-gun' | 'slots-full' | 'not-in-loot';
 
 export class MerchantRefusal extends Error {
   constructor(readonly reason: MerchantError) {
-    super(`Merchant refused the purchase: ${reason}`);
+    super(`Merchant refused: ${reason}`);
   }
 }
 
@@ -26,8 +25,8 @@ export function buyGun(data: SaveData, gunId: string): SaveData {
   if (!gun) throw new MerchantRefusal('unknown-gun');
   if (gun.slot !== 'big') throw new MerchantRefusal('not-sold');
 
-  const price = MERCHANT_PRICES[gunId];
-  if (price === undefined) throw new MerchantRefusal('no-price');
+  const price = GUN_PRICES[gunId];
+  if (price === undefined) throw new MerchantRefusal('unknown-gun');
 
   const { loadout } = data;
   let target: 'primary' | 'secondary';
@@ -37,4 +36,27 @@ export function buyGun(data: SaveData, gunId: string): SaveData {
 
   const paid = spendTaka(data, price);
   return { ...paid, loadout: { ...paid.loadout, [target]: gunId } };
+}
+
+/**
+ * Settles a finished match. `loot` is what the player picked up. `keep` is the
+ * subset to keep in the stash. Everything else in `loot` is sold.
+ */
+export function settleMatchLoot(data: SaveData, loot: readonly string[], keep: readonly string[]): SaveData {
+  for (const id of keep) {
+    const gun = findGun(id);
+    if (!gun) throw new MerchantRefusal('unknown-gun');
+    if (gun.slot === 'big') throw new MerchantRefusal('not-sold');
+    if (!loot.includes(id)) throw new MerchantRefusal('not-in-loot');
+  }
+
+  let total = 0;
+  for (const id of loot) {
+    if (!findGun(id)) throw new MerchantRefusal('unknown-gun');
+    if (keep.includes(id)) continue;
+    total += sellValue(id);
+  }
+
+  const kept = { ...data, stash: [...data.stash, ...keep] };
+  return addTaka(kept, total);
 }
