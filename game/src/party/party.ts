@@ -90,7 +90,7 @@ export function start(state: PartyState, random?: () => number): Outcome {
   return { ok: true, state: { ...state, started: true, lineup } };
 }
 
-/** Which slots a member sees for each bot and player, in slot order. */
+/** One entry per slot: the member sitting there, or null for a bot. */
 export function slotList(state: PartyState): (Member | null)[] {
   const list: (Member | null)[] = Array.from({ length: capacity(state.mode) }, () => null);
   state.members.forEach((member) => {
