@@ -116,3 +116,20 @@ export function browserStorage(): KeyValue {
     };
   }
 }
+
+let defaultStore: SaveStore | null = null;
+
+function store(): SaveStore {
+  if (!defaultStore) defaultStore = new SaveStore(browserStorage());
+  return defaultStore;
+}
+
+/** Loads the player's save from this device. See SaveStore.load. */
+export function loadSave(): Promise<LoadResult> {
+  return store().load();
+}
+
+/** Writes the player's save to this device. See SaveStore.write. */
+export function writeSave(data: SaveData): Promise<void> {
+  return store().write(data);
+}
