@@ -222,7 +222,7 @@ async function turnCredentials(localId: string): Promise<RTCIceServer> {
 }
 
 /** Waits until the candidates are gathered, so one message holds the whole SDP. */
-function gathered(pc: RTCPeerConnection): Promise<void> {
+export function gathered(pc: RTCPeerConnection): Promise<void> {
   if (pc.iceGatheringState === 'complete') return Promise.resolve();
   return new Promise((resolve) => {
     const finish = (): void => {
@@ -238,7 +238,7 @@ function gathered(pc: RTCPeerConnection): Promise<void> {
 }
 
 /** Drops TCP candidates to keep the message small. UDP and TURN candidates remain. */
-function trimSdp(sdp: string): string {
+export function trimSdp(sdp: string): string {
   return sdp
     .split('\r\n')
     .filter((line) => !(line.startsWith('a=candidate:') && /\stcp\s/i.test(line)))
