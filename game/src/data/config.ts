@@ -1,0 +1,71 @@
+import type { Category } from './guns';
+
+/**
+ * Game rules in one place. Values marked TEMP are placeholders until the
+ * owner confirms them, and they are listed in the report.
+ */
+
+export type ModeId = 'solo' | 'duo' | 'squad' | 'ffa';
+
+export interface ModeRule {
+  label: string;
+  maxPlayers: number;
+  teamSize: number;
+  /** Solo is offline, against bots only. */
+  offline: boolean;
+  voice: 'team-and-all' | 'proximity' | 'none';
+  /** Multiplier for loot spawned in this mode. TEMP. */
+  lootScale: number;
+}
+
+export const MODES: Readonly<Record<ModeId, ModeRule>> = {
+  solo: { label: 'Solo', maxPlayers: 1, teamSize: 1, offline: true, voice: 'none', lootScale: 0.6 },
+  duo: { label: 'Duo', maxPlayers: 10, teamSize: 2, offline: false, voice: 'team-and-all', lootScale: 1 },
+  squad: { label: 'Squad', maxPlayers: 8, teamSize: 4, offline: false, voice: 'team-and-all', lootScale: 1 },
+  ffa: { label: 'Free-for-all', maxPlayers: 10, teamSize: 1, offline: false, voice: 'proximity', lootScale: 1 },
+};
+
+export const RESPAWN = {
+  /** Seconds after death before the player comes back with the default loadout. */
+  delaySeconds: 5,
+  /** No respawn in the last this many seconds of a match. TEMP. */
+  lastSeconds: 120,
+} as const;
+
+/** TEMP defaults. Changing these only needs the value edited here. */
+export const DEFAULT_LOADOUT = {
+  pistolId: 'usp',
+  knifeId: 'knife',
+} as const;
+
+export const CURRENCY_NAME = 'TAKA';
+
+export interface CrateTier {
+  name: string;
+  percent: number;
+}
+
+/** Crate odds, shown to the player. Each crate gives one item. */
+export const CRATE_RATES: readonly CrateTier[] = [
+  { name: 'Common', percent: 55 },
+  { name: 'Uncommon', percent: 25 },
+  { name: 'Rare', percent: 12 },
+  { name: 'Epic', percent: 6 },
+  { name: 'Legendary', percent: 2 },
+];
+
+/** Fixed merchant price for a primary or secondary weapon. The same for every player. TEMP. */
+export const MERCHANT_PRICE_TAKA: Readonly<Partial<Record<Category, number>>> = {
+  assault: 1500,
+  smg: 1200,
+  shotgun: 1300,
+  sniper: 1800,
+  marksman: 1600,
+  lmg: 2000,
+};
+
+export const MATCH_TEMP = {
+  mapId: 'TBD',
+  durationSeconds: 900,
+  extractionLockSeconds: 120,
+} as const;
