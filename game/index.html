@@ -67,6 +67,117 @@
         color: #9aa6b2;
         font-size: 12px;
       }
+      #lobby {
+        position: fixed;
+        inset: 0;
+        overflow: auto;
+        z-index: 10;
+        padding: 16px;
+        box-sizing: border-box;
+        background: rgba(11, 15, 20, 0.94);
+      }
+      #lobby[hidden] {
+        display: none;
+      }
+      .lobby-inner {
+        max-width: 720px;
+        margin: 0 auto;
+        display: grid;
+        gap: 12px;
+      }
+      .lobby-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .lobby-head h1 {
+        font-size: 22px;
+        margin: 0;
+      }
+      .panel {
+        background: #121820;
+        border: 1px solid #2a3440;
+        border-radius: 8px;
+        padding: 12px;
+      }
+      .panel h2 {
+        font-size: 16px;
+        margin: 0 0 8px;
+      }
+      .panel h3 {
+        font-size: 13px;
+        margin: 12px 0 4px;
+        color: #9aa6b2;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin: 6px 0;
+      }
+      #lobby input,
+      #lobby select,
+      #lobby button,
+      #viewer-controls button {
+        font: inherit;
+        background: #0b0f14;
+        color: #e8edf2;
+        border: 1px solid #2a3440;
+        border-radius: 6px;
+        padding: 8px 10px;
+      }
+      #lobby button:disabled {
+        opacity: 0.5;
+      }
+      .slots {
+        list-style: none;
+        padding: 0;
+        margin: 8px 0;
+      }
+      .slot {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 6px 8px;
+        border-bottom: 1px solid #1d2630;
+      }
+      .slot.me {
+        color: #f2c14e;
+      }
+      .slot .team {
+        width: 70px;
+        color: #9aa6b2;
+      }
+      .slot .who {
+        flex: 1;
+      }
+      .ask {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        background: #1d2630;
+        padding: 8px;
+        border-radius: 6px;
+        margin: 8px 0;
+      }
+      .notice {
+        min-height: 1.4em;
+        color: #f2c14e;
+        margin: 8px 0 0;
+      }
+      .muted {
+        color: #9aa6b2;
+        font-size: 13px;
+      }
+      .code {
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 18px;
+        letter-spacing: 2px;
+      }
       #gun-select {
         background: rgba(11, 15, 20, 0.8);
         color: #e8edf2;
@@ -79,11 +190,13 @@
   </head>
   <body>
     <canvas id="game"></canvas>
+    <div id="lobby"></div>
     <div id="hud"></div>
     <div id="viewer-controls">
       <select id="gun-select" aria-label="Select weapon"></select>
       <button id="fire-button" type="button">Fire</button>
       <button id="reload-button" type="button">Reload</button>
+      <button id="lobby-button" type="button">Lobby</button>
     </div>
     <script type="module" src="./src/main.ts"></script>
   </body>

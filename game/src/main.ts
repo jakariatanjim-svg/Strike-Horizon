@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ActionBuffer } from './core/actions';
+import { loadProfile } from './friends/store';
 import { InputManager } from './core/input';
 import { GameLoop, type Simulation } from './core/loop';
 import { createViewport } from './core/renderer';
@@ -8,6 +9,8 @@ import { CATEGORY_LABEL, GUNS, findGun, type Category, type GunDef } from './dat
 import { buildGunModel } from './render/gunModel';
 import { loadSave, type LoadResult } from './save/store';
 import { drawTakaIcon, formatTaka } from './ui/taka';
+import { Session } from './online/session';
+import { mountLobby } from './ui/lobby';
 import { WeaponState } from './weapons/weaponState';
 
 /**
@@ -224,6 +227,8 @@ function start(): void {
   const select = required<HTMLSelectElement>('gun-select');
   const fireButton = required<HTMLButtonElement>('fire-button');
   const reloadButton = required<HTMLButtonElement>('reload-button');
+  const lobbyButton = required<HTMLButtonElement>('lobby-button');
+  const lobby = required<HTMLElement>('lobby');
 
   const viewport = createViewport(canvas);
   const input = new InputManager(canvas);
@@ -254,6 +259,15 @@ function start(): void {
   loadSave()
     .then((result) => viewer.setSaveResult(result))
     .catch((error: unknown) => viewer.setSaveError(error instanceof Error ? error.message : 'unreadable'));
+
+  // The lobby is the first screen. The gun viewer is one click away.
+  let redraw: () => void = () => undefined;
+  const session = new Session(loadProfile(), () => redraw());
+  const showLobby = (visible: boolean): void => {
+    lobby.hidden = !visible;
+  };
+  redraw = mountLobby(lobby, session, { openViewer: () => showLobby(false) });
+  lobbyButton.addEventListener('click', () => showLobby(true));
 
   const loop = new GameLoop(viewport.renderer, {
     update: (step) => viewer.update(step),
