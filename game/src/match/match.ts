@@ -1,4 +1,4 @@
-import { MATCH_TEMP, MODES, type ModeId } from '../data/config';
+import { MATCH_TEMP, MODES, RESPAWN, type ModeId } from '../data/config';
 import { capacity, hasTeams, teamOfSlot } from '../party/rules';
 
 /**
@@ -26,6 +26,9 @@ export interface MatchParticipant {
   position: GroundPoint;
   /** Where this participant comes back after death. */
   spawn: GroundPoint;
+  alive: boolean;
+  /** Simulation time of the scheduled respawn, or null when none is booked. */
+  respawnAtSeconds: number | null;
 }
 
 export interface MatchState {
@@ -75,6 +78,8 @@ export function createMatch(mode: ModeId, lineup: readonly (string | null)[]): M
       team: teamOfSlot(mode, slot),
       position: { ...spawn },
       spawn,
+      alive: true,
+      respawnAtSeconds: null,
     };
   });
   return {
@@ -91,6 +96,21 @@ export function timeLeft(state: MatchState): number {
   return Math.max(0, state.durationSeconds - state.elapsedSeconds);
 }
 
+/**
+ * Marks a participant dead and books the respawn on the simulation clock.
+ * Inside the last TEMP window from config no respawn is booked. Bots follow
+ * the same rule for now; bot behaviour is a later step.
+ */
+export function killParticipant(state: MatchState, slot: number): boolean {
+  if (state.phase !== 'running') return false;
+  const participant = state.participants.find((entry) => entry.slot === slot);
+  if (!participant || !participant.alive) return false;
+  participant.alive = false;
+  const canRespawn = timeLeft(state) > RESPAWN.lastSeconds;
+  participant.respawnAtSeconds = canRespawn ? state.elapsedSeconds + RESPAWN.delaySeconds : null;
+  return true;
+}
+
 /** Advances the match by one simulation step. Ending happens once. */
 export function updateMatch(state: MatchState, stepSeconds: number): void {
   if (state.phase !== 'running' || stepSeconds <= 0) return;
@@ -98,5 +118,14 @@ export function updateMatch(state: MatchState, stepSeconds: number): void {
   if (state.elapsedSeconds >= state.durationSeconds) {
     state.elapsedSeconds = state.durationSeconds;
     state.phase = 'ended';
+    return;
+  }
+  for (const participant of state.participants) {
+    const due = participant.respawnAtSeconds;
+    if (!participant.alive && due !== null && state.elapsedSeconds >= due) {
+      participant.alive = true;
+      participant.respawnAtSeconds = null;
+      participant.position = { ...participant.spawn };
+    }
   }
 }
