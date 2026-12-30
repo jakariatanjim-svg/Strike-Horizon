@@ -31,6 +31,14 @@
         right: 12px;
         pointer-events: none;
       }
+      #match-hud {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        font-size: 14px;
+        text-shadow: 0 1px 2px #000;
+        pointer-events: none;
+      }
       #viewer-controls {
         position: fixed;
         left: 12px;
@@ -192,10 +200,12 @@
     <canvas id="game"></canvas>
     <div id="lobby"></div>
     <div id="hud"></div>
+    <div id="match-hud"></div>
     <div id="viewer-controls">
       <select id="gun-select" aria-label="Select weapon"></select>
       <button id="fire-button" type="button">Fire</button>
       <button id="reload-button" type="button">Reload</button>
+      <button id="solo-button" type="button">Solo match</button>
       <button id="lobby-button" type="button">Lobby</button>
     </div>
     <script type="module" src="./src/main.ts"></script>

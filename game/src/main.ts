@@ -9,7 +9,11 @@ import { CATEGORY_LABEL, GUNS, findGun, type Category, type GunDef } from './dat
 import { buildGunModel } from './render/gunModel';
 import { loadSave, type LoadResult } from './save/store';
 import { drawTakaIcon, formatTaka } from './ui/taka';
+import { createMatch, timeLeft, updateMatch, type MatchState } from './match/match';
+import { spawnLootBoxes, tryPickup, type LootBox } from './match/loot';
+import { LootBoxView } from './match/lootView';
 import { Session } from './online/session';
+import { createParty, start as startParty } from './party/party';
 import { mountLobby } from './ui/lobby';
 import { WeaponState } from './weapons/weaponState';
 
@@ -228,6 +232,8 @@ function start(): void {
   const fireButton = required<HTMLButtonElement>('fire-button');
   const reloadButton = required<HTMLButtonElement>('reload-button');
   const lobbyButton = required<HTMLButtonElement>('lobby-button');
+  const soloButton = required<HTMLButtonElement>('solo-button');
+  const matchHud = required<HTMLElement>('match-hud');
   const lobby = required<HTMLElement>('lobby');
 
   const viewport = createViewport(canvas);
@@ -269,9 +275,66 @@ function start(): void {
   redraw = mountLobby(lobby, session, { openViewer: () => showLobby(false) });
   lobbyButton.addEventListener('click', () => showLobby(true));
 
+  // Solo is offline: the local player plus bots fill the sixteen slots, and
+  // the whole flow runs here without any network. Clicking again restarts it.
+  let match: MatchState | null = null;
+  let loot: LootBox[] = [];
+  let lootView: LootBoxView | null = null;
+  let localSlot = 0;
+  let matchHudKey = '';
+
+  const startSoloMatch = (): void => {
+    const profile = loadProfile();
+    const outcome = startParty(createParty('', 'solo', profile));
+    if (!outcome.ok || !outcome.state.lineup) return;
+    match = createMatch('solo', outcome.state.lineup);
+    localSlot = outcome.state.lineup.indexOf(profile.id);
+    loot = spawnLootBoxes('solo');
+    if (lootView) {
+      viewer.scene.remove(lootView.group);
+      lootView.dispose();
+    }
+    lootView = new LootBoxView();
+    lootView.sync(loot);
+    viewer.scene.add(lootView.group);
+    matchHudKey = '';
+    showLobby(false);
+  };
+  soloButton.addEventListener('click', startSoloMatch);
+
+  const updateMatchHud = (): void => {
+    if (!match) {
+      matchHud.textContent = '';
+      return;
+    }
+    const remaining = loot.filter((lootBox) => !lootBox.collected).length;
+    const key = `${match.phase}|${Math.ceil(timeLeft(match))}|${remaining}`;
+    if (key === matchHudKey) return;
+    matchHudKey = key;
+    if (match.phase === 'ended') {
+      matchHud.textContent = 'Match ended';
+      return;
+    }
+    const seconds = Math.ceil(timeLeft(match));
+    const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    matchHud.textContent = `Solo match · ${clock} · Loot ${remaining}`;
+  };
+
   const loop = new GameLoop(viewport.renderer, {
-    update: (step) => viewer.update(step),
-    render: () => viewer.render(),
+    update: (step) => {
+      viewer.update(step);
+      if (!match) return;
+      updateMatch(match, step);
+      const me = match.participants.find((participant) => participant.slot === localSlot);
+      if (me && match.phase === 'running') {
+        tryPickup(loot, me.position, me.slot);
+        lootView?.sync(loot);
+      }
+    },
+    render: () => {
+      viewer.render();
+      updateMatchHud();
+    },
   });
   loop.start();
 
