@@ -12,6 +12,7 @@ import { drawTakaIcon, formatTaka } from './ui/taka';
 import { createMatch, timeLeft, updateMatch, type MatchState } from './match/match';
 import { spawnLootBoxes, tryPickup, type LootBox } from './match/loot';
 import { LootBoxView } from './match/lootView';
+import { createEventTracker, dueEvents, type EventTracker } from './events/events';
 import { Session } from './online/session';
 import { createParty, start as startParty } from './party/party';
 import { mountLobby } from './ui/lobby';
@@ -282,6 +283,8 @@ function start(): void {
   let lootView: LootBoxView | null = null;
   let localSlot = 0;
   let matchHudKey = '';
+  let events: EventTracker = createEventTracker();
+  let lastEvent = '';
 
   const startSoloMatch = (): void => {
     const profile = loadProfile();
@@ -298,6 +301,8 @@ function start(): void {
     lootView.sync(loot);
     viewer.scene.add(lootView.group);
     matchHudKey = '';
+    events = createEventTracker();
+    lastEvent = '';
     showLobby(false);
   };
   soloButton.addEventListener('click', startSoloMatch);
@@ -308,7 +313,7 @@ function start(): void {
       return;
     }
     const remaining = loot.filter((lootBox) => !lootBox.collected).length;
-    const key = `${match.phase}|${Math.ceil(timeLeft(match))}|${remaining}`;
+    const key = `${match.phase}|${Math.ceil(timeLeft(match))}|${remaining}|${lastEvent}`;
     if (key === matchHudKey) return;
     matchHudKey = key;
     if (match.phase === 'ended') {
@@ -317,7 +322,8 @@ function start(): void {
     }
     const seconds = Math.ceil(timeLeft(match));
     const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-    matchHud.textContent = `Solo match · ${clock} · Loot ${remaining}`;
+    const eventText = lastEvent ? ` · ${lastEvent}` : '';
+    matchHud.textContent = `Solo match · ${clock} · Loot ${remaining}${eventText}`;
   };
 
   const loop = new GameLoop(viewport.renderer, {
@@ -325,6 +331,7 @@ function start(): void {
       viewer.update(step);
       if (!match) return;
       updateMatch(match, step);
+      for (const event of dueEvents(events, match.elapsedSeconds)) lastEvent = event.label;
       const me = match.participants.find((participant) => participant.slot === localSlot);
       if (me && match.phase === 'running') {
         tryPickup(loot, me.position, me.slot);
