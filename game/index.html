@@ -36,6 +36,37 @@
         left: 12px;
         bottom: 12px;
       }
+      #viewer-controls button {
+        background: rgba(11, 15, 20, 0.8);
+        color: #e8edf2;
+        border: 1px solid #2a3440;
+        border-radius: 6px;
+        padding: 8px 12px;
+        font-size: 14px;
+        margin-right: 6px;
+      }
+      .hud-line {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        justify-content: flex-end;
+        font-size: 14px;
+        line-height: 1.5;
+        text-align: right;
+        text-shadow: 0 1px 2px #000;
+      }
+      .hud-line.title {
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .hud-line.balance {
+        font-weight: 700;
+        color: #f2c14e;
+      }
+      .hud-line.muted {
+        color: #9aa6b2;
+        font-size: 12px;
+      }
       #gun-select {
         background: rgba(11, 15, 20, 0.8);
         color: #e8edf2;
@@ -51,6 +82,8 @@
     <div id="hud"></div>
     <div id="viewer-controls">
       <select id="gun-select" aria-label="Select weapon"></select>
+      <button id="fire-button" type="button">Fire</button>
+      <button id="reload-button" type="button">Reload</button>
     </div>
     <script type="module" src="./src/main.ts"></script>
   </body>
