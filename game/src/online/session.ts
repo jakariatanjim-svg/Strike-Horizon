@@ -258,6 +258,18 @@ export class Session {
     );
   }
 
+  private tradeHandler: ((env: Envelope) => void) | null = null;
+
+  /** Receives trade messages from friends. Only one trade view listens at a time. */
+  onTrade(handler: ((env: Envelope) => void) | null): void {
+    this.tradeHandler = handler;
+  }
+
+  /** Sends one trade message to a friend over the signaling channel. */
+  sendTrade(friendId: string, t: string, body: unknown): void {
+    void this.sendTo(friendId, t, body);
+  }
+
   private me(): { id: string; name: string } {
     return { id: this.profile.id, name: this.profile.name };
   }
@@ -345,6 +357,11 @@ export class Session {
         return;
       case 'party-invite':
         this.onInvite(env);
+        return;
+      case 'trade-offer':
+      case 'trade-confirm':
+      case 'trade-close':
+        if (age <= FRESH_SECONDS && this.tradeHandler) this.tradeHandler(env);
         return;
       case 'voice-offer':
       case 'voice-answer':

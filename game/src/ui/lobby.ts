@@ -1,4 +1,5 @@
 import { MODES, type ModeId } from '../data/config';
+import type { Friend } from '../friends/store';
 import type { Session, View } from '../online/session';
 import { slotList, type PartyState } from '../party/party';
 import { hasTeams, teamOfSlot } from '../party/rules';
@@ -41,6 +42,10 @@ function modeSelect(value: ModeId, disabled = false): HTMLSelectElement {
 
 export interface LobbyOptions {
   openViewer(): void;
+  startSolo(): void;
+  startTraining(): void;
+  openCrate(): void;
+  openTrade(friend: Friend): void;
 }
 
 /**
@@ -66,6 +71,14 @@ export function mountLobby(root: HTMLElement, session: Session, options: LobbyOp
       el('header', { class: 'lobby-head' }, [
         el('h1', {}, 'Strike Horizon'),
         button('Gun viewer', options.openViewer),
+      ]),
+      el('section', { class: 'panel' }, [
+        el('h2', {}, 'Play'),
+        el('div', { class: 'row' }, [
+          button('Solo match', options.startSolo),
+          button('Training range', options.startTraining),
+          button('Open crate', options.openCrate),
+        ]),
       ]),
       el('section', { class: 'panel' }, [
         el('h2', {}, 'Profile'),
@@ -106,7 +119,7 @@ export function mountLobby(root: HTMLElement, session: Session, options: LobbyOp
     const view = session.view();
     notice.textContent = view.notice ?? '';
     partyBox.replaceChildren(...partyPanel(view, session));
-    friendsBox.replaceChildren(...friendsPanel(view, session));
+    friendsBox.replaceChildren(...friendsPanel(view, session, options));
   };
   redraw();
   return redraw;
@@ -208,7 +221,7 @@ function voiceRow(view: View, party: PartyState, session: Session): Node {
   return el('div', { class: 'row' }, [micButton, allButton]);
 }
 
-function friendsPanel(view: View, session: Session): Node[] {
+function friendsPanel(view: View, session: Session, options: LobbyOptions): Node[] {
   const nodes: Node[] = [];
   if (view.invites.length) {
     nodes.push(el('h3', {}, 'Invites'));
@@ -242,6 +255,7 @@ function friendsPanel(view: View, session: Session): Node[] {
         el('span', {}, friend.name),
         el('code', {}, friend.id),
         button('Invite', () => session.inviteFriend(friend.id), view.role === 'idle' || view.role === 'joining'),
+        button('Trade', () => options.openTrade(friend)),
       ]),
     );
   });

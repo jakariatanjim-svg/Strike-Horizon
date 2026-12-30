@@ -7,19 +7,18 @@ import { createViewport } from './core/renderer';
 import { MERCHANT_PRICE_TAKA } from './data/config';
 import { CATEGORY_LABEL, GUNS, findGun, type Category, type GunDef } from './data/guns';
 import { buildGunModel } from './render/gunModel';
-import { loadSave, type LoadResult } from './save/store';
+import { defaultSave, type SaveData } from './save/format';
+import { loadSave, writeSave, type LoadResult } from './save/store';
 import { drawTakaIcon, formatTaka } from './ui/taka';
 import { MatchGame } from './match/matchScene';
+import { TrainingGame } from './training/trainingScene';
+import { CrateView } from './ui/crateView';
+import { TradeView } from './ui/tradeView';
 import { Session } from './online/session';
 import { createParty, start as startParty } from './party/party';
 import { mountLobby } from './ui/lobby';
 import { WeaponState } from './weapons/weaponState';
-
-/**
- * Gun viewer: one weapon at a time, turned with drag or the look input, fired and
- * reloaded from the same WeaponState the match will use. It shows the TAKA balance
- * from the save, and it never writes the save.
- */
+import type { Friend } from './friends/store';
 
 const CATEGORY_ORDER: readonly Category[] = ['assault', 'smg', 'shotgun', 'sniper', 'marksman', 'lmg', 'pistol', 'melee'];
 
@@ -223,6 +222,11 @@ function required<T extends HTMLElement>(id: string): T {
   return element as T;
 }
 
+
+interface ActiveScene extends Simulation {
+  dispose(): void;
+}
+
 function start(): void {
   const canvas = required<HTMLCanvasElement>('game');
   const hud = required<HTMLElement>('hud');
@@ -230,9 +234,10 @@ function start(): void {
   const fireButton = required<HTMLButtonElement>('fire-button');
   const reloadButton = required<HTMLButtonElement>('reload-button');
   const lobbyButton = required<HTMLButtonElement>('lobby-button');
-  const soloButton = required<HTMLButtonElement>('solo-button');
   const matchHud = required<HTMLElement>('match-hud');
   const merchant = required<HTMLElement>('merchant');
+  const crateRoot = required<HTMLElement>('crate');
+  const tradeRoot = required<HTMLElement>('trade');
   const viewerControls = required<HTMLElement>('viewer-controls');
   const lobby = required<HTMLElement>('lobby');
 
@@ -261,11 +266,21 @@ function start(): void {
   input.bindTouchButton(fireButton, 'fire');
   input.bindTouchButton(reloadButton, 'reload');
 
-  // The gun viewer reads the save and never writes to it. The match writes the
-  // save only when the player settles the loot.
+  // The save is loaded once. Only the match, the merchant, the crate and the
+  // trade write to it, and each write updates this copy. Until the load finishes
+  // nothing can write, so an unread save is never overwritten.
+  let currentSave: SaveData | null = null;
   loadSave()
-    .then((result) => viewer.setSaveResult(result))
+    .then((result: LoadResult) => {
+      currentSave = result.data;
+      viewer.setSaveResult(result);
+    })
     .catch((error: unknown) => viewer.setSaveError(error instanceof Error ? error.message : 'unreadable'));
+
+  const persist = async (next: SaveData): Promise<void> => {
+    await writeSave(next);
+    currentSave = next;
+  };
 
   // The lobby is the first screen. The gun viewer is one click away.
   let redraw: () => void = () => undefined;
@@ -273,58 +288,92 @@ function start(): void {
   const showLobby = (visible: boolean): void => {
     lobby.hidden = !visible;
   };
-  redraw = mountLobby(lobby, session, { openViewer: () => showLobby(false) });
-  lobbyButton.addEventListener('click', () => showLobby(true));
 
-  // Solo is offline. The match runs in its own 3D scene; the gun viewer waits
-  // behind it and comes back when the match is over.
-  let match: MatchGame | null = null;
-
-  const endMatch = (): void => {
-    if (match) match.dispose();
-    match = null;
+  let active: ActiveScene | null = null;
+  const endActive = (): void => {
+    if (active) active.dispose();
+    active = null;
+    matchHud.textContent = '';
     viewerControls.hidden = false;
   };
+  const enterScene = (scene: ActiveScene): void => {
+    endActive();
+    active = scene;
+    viewerControls.hidden = true;
+    showLobby(false);
+  };
+  const backToLobby = (summary: string): void => {
+    endActive();
+    matchHud.textContent = summary;
+    showLobby(true);
+  };
 
-  const startSoloMatch = (): void => {
-    const profile = loadProfile();
-    const outcome = startParty(createParty('', 'solo', profile));
-    if (!outcome.ok || !outcome.state.lineup) return;
-    const lineup = outcome.state.lineup;
-    loadSave()
-      .then((result) => {
-        endMatch();
-        match = new MatchGame({
+  const crates = new CrateView(crateRoot, {
+    write: persist,
+    onSaved: (save) => {
+      currentSave = save;
+    },
+  });
+  const trades = new TradeView(tradeRoot, {
+    myId: loadProfile().id,
+    getSave: () => currentSave ?? defaultSave(),
+    send: (friendId, t, body) => session.sendTrade(friendId, t, body),
+    onApplied: (save) => {
+      void persist(save).catch(() => undefined);
+    },
+  });
+  session.onTrade((env) => trades.handle(env));
+
+  redraw = mountLobby(lobby, session, {
+    openViewer: () => showLobby(false),
+    startSolo: () => {
+      if (!currentSave) return;
+      const profile = loadProfile();
+      const outcome = startParty(createParty('', 'solo', profile));
+      if (!outcome.ok || !outcome.state.lineup) return;
+      enterScene(
+        new MatchGame({
           renderer: viewport.renderer,
           input,
           hud: matchHud,
           panelRoot: merchant,
-          save: result.data,
-          lineup,
+          save: currentSave,
+          lineup: outcome.state.lineup,
           localPlayerId: profile.id,
           onExit: (save, summary) => {
-            endMatch();
-            matchHud.textContent = summary;
-            viewer.setSaveResult({ data: save, fresh: false, recoveredFromBackup: false });
-            showLobby(true);
+            currentSave = save;
+            backToLobby(summary);
           },
-        });
-        viewerControls.hidden = true;
-        showLobby(false);
-      })
-      .catch((error: unknown) => {
-        viewer.setSaveError(error instanceof Error ? error.message : 'unreadable');
-      });
-  };
-  soloButton.addEventListener('click', startSoloMatch);
+        }),
+      );
+    },
+    startTraining: () => {
+      enterScene(
+        new TrainingGame({
+          renderer: viewport.renderer,
+          input,
+          hud: matchHud,
+          save: currentSave ?? defaultSave(),
+          onExit: () => backToLobby(''),
+        }),
+      );
+    },
+    openCrate: () => {
+      if (currentSave) crates.open(currentSave);
+    },
+    openTrade: (friend: Friend) => {
+      if (currentSave) trades.open(friend, session.view().friends);
+    },
+  });
+  lobbyButton.addEventListener('click', () => showLobby(true));
 
   const loop = new GameLoop(viewport.renderer, {
     update: (step) => {
-      if (match) match.update(step);
+      if (active) active.update(step);
       else viewer.update(step);
     },
     render: (alpha) => {
-      if (match) match.render(alpha);
+      if (active) active.render(alpha);
       else viewer.render();
     },
   });

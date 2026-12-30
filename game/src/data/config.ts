@@ -62,6 +62,9 @@ export const CRATE_RATES: readonly CrateTier[] = [
   { name: 'Legendary', percent: 2 },
 ];
 
+/** TEMP: price of one crate in TAKA. Not confirmed by the owner yet. */
+export const CRATE_PRICE_TAKA = 500;
+
 /** Fixed merchant price for a primary or secondary weapon. The same for every player. TEMP. */
 export const MERCHANT_PRICE_TAKA: Readonly<Partial<Record<Category, number>>> = {
   assault: 1500,

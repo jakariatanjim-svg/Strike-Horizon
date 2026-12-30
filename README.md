@@ -28,7 +28,10 @@ Strike Horizon is a 3D shooter played in teams. Every model in the game is drawn
 | 🪙 TAKA balance | Gun viewer |
 | 🎙️ Voice chat with your team, with an **All** button to talk to everyone | Party |
 | 🔇 Mute any player on your own device only | Party |
-| ⏱️ Solo match with a timer and loot boxes | Gun viewer, Solo match |
+| ⏱️ Solo match in 3D with a timer, bots and loot boxes | Lobby, Solo match |
+| 🏹 Training range with targets that fall when hit | Lobby, Training range |
+| 📦 Crates that give a random weapon, paid in TAKA | Lobby, Open crate |
+| 🤝 Trade TAKA and stash items with a friend, both must confirm | Friends, Trade |
 | 💾 Save kept on your device, encrypted | Automatic |
 
 <details>
@@ -49,11 +52,10 @@ Teams are random when a match starts. Party members stay in the same lobby. Solo
 
 Planned, not promised yet:
 
-- ⚔️ Match gameplay, with extraction and a merchant
-- 🧟 Enemies and bots
-- 📦 Crates and events
-- 🎓 Training
-- 🤝 Trading with friends
+- 🗺️ A bigger map with more places to explore
+- 🧟 Smarter bots
+- 📅 Timed match events with real effects
+- 🏆 Final crate contents and prices
 
 ## 📱 Get the game
 
