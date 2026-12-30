@@ -78,7 +78,7 @@ function clock(seconds: number): string {
 }
 
 /** A simple bot figure built from boxes and a sphere. */
-function buildBotView(): THREE.Group {
+export function buildBotView(): THREE.Group {
   const group = new THREE.Group();
   const cloth = new THREE.MeshStandardMaterial({ color: 0x5a3b35, roughness: 0.8 });
   const skin = new THREE.MeshStandardMaterial({ color: 0xc7a07c, roughness: 0.7 });
