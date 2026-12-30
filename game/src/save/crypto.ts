@@ -35,13 +35,15 @@ export async function loadOrCreateKey(storage: KeyValue): Promise<CryptoKey> {
 
 export async function seal(key: CryptoKey, plaintext: Uint8Array): Promise<{ iv: Uint8Array; ciphertext: Uint8Array }> {
   const iv = globalThis.crypto.getRandomValues(new Uint8Array(IV_BYTES));
-  const cipher = await subtle().encrypt({ name: ALGORITHM, iv }, key, plaintext);
+  // Copy into a plain ArrayBuffer view, which WebCrypto accepts.
+  const data = new Uint8Array(plaintext);
+  const cipher = await subtle().encrypt({ name: ALGORITHM, iv }, key, data);
   return { iv, ciphertext: new Uint8Array(cipher) };
 }
 
 /** Throws when the data was changed or the key is wrong. */
 export async function open(key: CryptoKey, iv: Uint8Array, ciphertext: Uint8Array): Promise<Uint8Array> {
-  const plain = await subtle().decrypt({ name: ALGORITHM, iv }, key, ciphertext);
+  const plain = await subtle().decrypt({ name: ALGORITHM, iv: new Uint8Array(iv) }, key, new Uint8Array(ciphertext));
   return new Uint8Array(plain);
 }
 
@@ -53,7 +55,7 @@ export function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-export function fromBase64(text: string): Uint8Array {
+export function fromBase64(text: string): Uint8Array<ArrayBuffer> {
   const binary = atob(text);
   const bytes = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) {
