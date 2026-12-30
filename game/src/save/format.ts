@@ -157,9 +157,9 @@ function assertWholeAmount(amount: number): void {
 }
 
 function validate(raw: Record<string, unknown>): SaveData {
-  const fail = (field: string): never => {
+  function fail(field: string): never {
     throw new SaveError(`Save field "${field}" is invalid`);
-  };
+  }
   const isText = (value: unknown): value is string => typeof value === 'string';
   const isIdList = (value: unknown): value is string[] => Array.isArray(value) && value.every(isText);
 
