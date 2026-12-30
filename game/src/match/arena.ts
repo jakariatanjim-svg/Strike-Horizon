@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { box, MaterialCache } from '../core/geometry';
+import { groundTexture, panelTexture } from '../render/textures';
 
 /**
  * The solo arena: a square field with walls, cover and one extraction zone.
@@ -62,9 +63,9 @@ export function buildArena(scene: THREE.Scene): Arena {
   const group = new THREE.Group();
   const materials = new MaterialCache();
   const blocks: Block[] = [];
-  const wallMaterial = materials.standard(0x3b4250, 0.9, 0.05);
-  const coverMaterial = materials.standard(0x6e6a60, 0.8, 0.05);
-  const pillarMaterial = materials.standard(0x8a5a2b, 0.7, 0.05);
+  const wallMaterial = new THREE.MeshStandardMaterial({ map: panelTexture([74, 84, 98]), roughness: 0.85 });
+  const coverMaterial = new THREE.MeshStandardMaterial({ map: panelTexture([128, 120, 102]), roughness: 0.8 });
+  const pillarMaterial = new THREE.MeshStandardMaterial({ map: panelTexture([150, 96, 52]), roughness: 0.7 });
 
   const addBlock = (block: Block, material: THREE.Material): void => {
     blocks.push(block);
@@ -97,15 +98,12 @@ export function buildArena(scene: THREE.Scene): Arena {
 
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(HALF * 2, HALF * 2),
-    materials.standard(0x46503f, 0.95, 0),
+    new THREE.MeshStandardMaterial({ map: groundTexture(16), roughness: 0.95 }),
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   group.add(floor);
 
-  const grid = new THREE.GridHelper(HALF * 2, 40, 0x6b7a64, 0x55614f);
-  grid.position.y = 0.01;
-  group.add(grid);
 
   const zone = new THREE.Mesh(
     new THREE.CylinderGeometry(EXTRACTION.radius, EXTRACTION.radius, 0.05, 32),

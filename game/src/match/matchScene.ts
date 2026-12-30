@@ -53,6 +53,8 @@ const PERSON_HEIGHT = 1.9;
 const PERSON_RADIUS = COMBAT_TEMP.playerRadius;
 const BOT_EYE_HEIGHT = 1.5;
 const BASE_FOV = 72;
+/** Daylight sky, also used as the fog colour so distant walls fade into it. */
+const SKY_COLOR = 0x9fbed3;
 const AIM_FOV = 50;
 const MESSAGE_SECONDS = 3;
 const HURT_SECONDS = 0.25;
@@ -148,8 +150,9 @@ export class MatchGame implements Simulation {
     const { renderer, hud, panelRoot } = options;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.scene.background = new THREE.Color(0x0b0f14);
-    this.scene.fog = new THREE.Fog(0x0b0f14, 60, 150);
+    this.scene.background = new THREE.Color(SKY_COLOR);
+    this.scene.fog = new THREE.Fog(SKY_COLOR, 70, 170);
+    renderer.toneMappingExposure = 1.25;
     this.addLights();
     this.arena = buildArena(this.scene);
 
@@ -294,8 +297,8 @@ export class MatchGame implements Simulation {
   }
 
   private addLights(): void {
-    const hemisphere = new THREE.HemisphereLight(0xcfe3ff, 0x3a3328, 0.9);
-    const key = new THREE.DirectionalLight(0xfff1d6, 2.2);
+    const hemisphere = new THREE.HemisphereLight(0xdfeeff, 0x4a4032, 1.5);
+    const key = new THREE.DirectionalLight(0xffe2b8, 3.0);
     key.position.set(18, 42, 12);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
@@ -308,7 +311,7 @@ export class MatchGame implements Simulation {
     key.shadow.camera.updateProjectionMatrix();
     key.shadow.bias = -0.0004;
     key.shadow.normalBias = 0.02;
-    const fill = new THREE.DirectionalLight(0x8fb4ff, 0.5);
+    const fill = new THREE.DirectionalLight(0xa9c8ff, 0.7);
     fill.position.set(-30, 20, -20);
     this.scene.add(hemisphere, key, fill);
   }

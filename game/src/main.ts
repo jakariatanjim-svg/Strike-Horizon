@@ -290,15 +290,19 @@ function start(): void {
   };
 
   let active: ActiveScene | null = null;
+  // The gun viewer HUD and its controls hide while a scene runs.
   const endActive = (): void => {
     if (active) active.dispose();
     active = null;
-    matchHud.textContent = '';
+    hud.hidden = false;
     viewerControls.hidden = false;
   };
-  const enterScene = (scene: ActiveScene): void => {
+  // Dispose the old scene first: a scene clears the match HUD when it is disposed,
+  // so the new scene must be built after that.
+  const enterScene = (build: () => ActiveScene): void => {
     endActive();
-    active = scene;
+    active = build();
+    hud.hidden = true;
     viewerControls.hidden = true;
     showLobby(false);
   };
@@ -331,31 +335,35 @@ function start(): void {
       const profile = loadProfile();
       const outcome = startParty(createParty('', 'solo', profile));
       if (!outcome.ok || !outcome.state.lineup) return;
+      const save = currentSave;
       enterScene(
-        new MatchGame({
-          renderer: viewport.renderer,
-          input,
-          hud: matchHud,
-          panelRoot: merchant,
-          save: currentSave,
-          lineup: outcome.state.lineup,
-          localPlayerId: profile.id,
-          onExit: (save, summary) => {
-            currentSave = save;
-            backToLobby(summary);
-          },
-        }),
+        () =>
+          new MatchGame({
+            renderer: viewport.renderer,
+            input,
+            hud: matchHud,
+            panelRoot: merchant,
+            save,
+            lineup: outcome.state.lineup ?? [],
+            localPlayerId: profile.id,
+            onExit: (next, summary) => {
+              currentSave = next;
+              backToLobby(summary);
+            },
+          }),
       );
     },
     startTraining: () => {
+      const save = currentSave ?? defaultSave();
       enterScene(
-        new TrainingGame({
-          renderer: viewport.renderer,
-          input,
-          hud: matchHud,
-          save: currentSave ?? defaultSave(),
-          onExit: () => backToLobby(''),
-        }),
+        () =>
+          new TrainingGame({
+            renderer: viewport.renderer,
+            input,
+            hud: matchHud,
+            save,
+            onExit: () => backToLobby(''),
+          }),
       );
     },
     openCrate: () => {

@@ -13,6 +13,7 @@ import { buildGunModel } from '../render/gunModel';
 import type { SaveData } from '../save/format';
 import { WeaponState } from '../weapons/weaponState';
 import { createTraining, hitDummy, updateTraining, type TrainingState } from './training';
+import { groundTexture, panelTexture } from '../render/textures';
 
 /**
  * The training range in 3D. Fixed dummies, no match clock, no loot and no save
@@ -64,9 +65,10 @@ export class TrainingGame implements Simulation {
   private hudKey = '';
 
   constructor(private readonly options: TrainingOptions) {
-    const { hud, save } = options;
-    this.scene.background = new THREE.Color(0x0b0f14);
-    this.scene.fog = new THREE.Fog(0x0b0f14, 40, 110);
+    const { renderer, hud, save } = options;
+    this.scene.background = new THREE.Color(0x9fbed3);
+    this.scene.fog = new THREE.Fog(0x9fbed3, 45, 120);
+    renderer.toneMappingExposure = 1.25;
     this.addLights();
     this.buildRange();
 
@@ -191,13 +193,13 @@ export class TrainingGame implements Simulation {
   private buildRange(): void {
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(RANGE_HALF_WIDTH * 2, RANGE_FRONT - RANGE_BACK),
-      new THREE.MeshStandardMaterial({ color: 0x46503f, roughness: 0.95 }),
+      new THREE.MeshStandardMaterial({ map: groundTexture(6), roughness: 0.95 }),
     );
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, 0, (RANGE_FRONT + RANGE_BACK) / 2);
     floor.receiveShadow = true;
     this.scene.add(floor);
-    const wallMaterial = new THREE.MeshStandardMaterial({ color: 0x3b4250, roughness: 0.9 });
+    const wallMaterial = new THREE.MeshStandardMaterial({ map: panelTexture([74, 84, 98]), roughness: 0.85 });
     for (const block of this.blocks) {
       const mesh = new THREE.Mesh(box(block.maxX - block.minX, block.height, block.maxZ - block.minZ), wallMaterial);
       mesh.position.set((block.minX + block.maxX) / 2, block.height / 2, (block.minZ + block.maxZ) / 2);
@@ -214,8 +216,8 @@ export class TrainingGame implements Simulation {
   }
 
   private addLights(): void {
-    const hemisphere = new THREE.HemisphereLight(0xcfe3ff, 0x3a3328, 0.9);
-    const key = new THREE.DirectionalLight(0xfff1d6, 2.2);
+    const hemisphere = new THREE.HemisphereLight(0xdfeeff, 0x4a4032, 1.5);
+    const key = new THREE.DirectionalLight(0xffe2b8, 3.0);
     key.position.set(10, 30, 12);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
