@@ -26,6 +26,9 @@ Strike Horizon is a 3D shooter played in teams. Every model in the game is drawn
 | 🔑 Invite by party code or from your friend list | Party, Friends |
 | 🔄 Switch places with another player, if they accept | Party |
 | 🪙 TAKA balance | Gun viewer |
+| 🎙️ Voice chat with your team, with an **All** button to talk to everyone | Party |
+| 🔇 Mute any player on your own device only | Party |
+| ⏱️ Solo match with a timer and loot boxes | Gun viewer, Solo match |
 | 💾 Save kept on your device, encrypted | Automatic |
 
 <details>
@@ -50,7 +53,6 @@ Planned, not promised yet:
 - 🧟 Enemies and bots
 - 📦 Crates and events
 - 🎓 Training
-- 🎙️ Voice chat in parties and matches
 - 🤝 Trading with friends
 
 ## 📱 Get the game
@@ -73,6 +75,7 @@ Planned, not promised yet:
 - No account or sign-in is needed.
 - Your save and your friend list stay on your device. The save is encrypted with a key made on your device.
 - Your friend code is a random id. Share it only with people you want to add.
+- Voice chat connects players directly when it can. Voice is not recorded or stored.
 - Online play uses a public messaging service, ntfy.sh, to pass short connection messages between players.
 - Players connect directly to the host of their party when they can. When a direct connection fails, traffic goes through a public relay, which can see the IP addresses of the two ends.
 - The host can see your IP address, because your connection is made to them.
