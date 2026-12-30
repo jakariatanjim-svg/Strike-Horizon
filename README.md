@@ -38,7 +38,7 @@ Strike Horizon is a 3D shooter played in teams. Every model in the game is drawn
 | Squad | up to 8 | 2 teams of 4 | yes, up to 8 |
 | Free-for-all | up to 10 | none | yes |
 
-Teams are random when a match starts. Party members stay in the same lobby.
+Teams are random when a match starts. Party members stay in the same lobby. Solo works offline and has no voice chat.
 
 </details>
 
