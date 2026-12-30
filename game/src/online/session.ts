@@ -12,7 +12,8 @@ import {
   type PartyError,
   type PartyState,
 } from '../party/party';
-import { partyAllowed } from '../party/rules';
+import { partyAllowed, teamOfSlot } from '../party/rules';
+import { VoiceRoom } from '../voice/voice';
 import { Mesh, type Path } from './mesh';
 import { Signaling, topicFor, type Arrival, type Envelope } from './signaling';
 
@@ -42,6 +43,7 @@ export interface View {
   friends: Friend[];
   requests: Friend[];
   invites: Invite[];
+  voice: { micOn: boolean; allOn: boolean; muted: string[] };
 }
 
 /** Messages older than this are old offers or answers, and they are ignored. */
@@ -80,6 +82,7 @@ export class Session {
   private joinTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly signal: Signaling;
   private readonly mesh: Mesh;
+  readonly voice: VoiceRoom;
 
   constructor(
     profile: Profile,
@@ -93,6 +96,7 @@ export class Session {
       message: (peer, data) => this.onLinkMessage(peer, data),
       closed: (peer, wasOpen) => this.onLinkClosed(peer, wasOpen),
     });
+    this.voice = new VoiceRoom(profile.id, this.signal, () => this.emit());
     this.signal.listen(topicFor('player', profile.id), '1h');
   }
 
@@ -108,6 +112,7 @@ export class Session {
       friends: this.friends,
       requests: this.requests,
       invites: this.invites,
+      voice: this.voice.state,
     };
   }
 
@@ -213,6 +218,20 @@ export class Session {
     this.emit();
   }
 
+  async toggleMic(): Promise<void> {
+    const error = await this.voice.setMic(!this.voice.state.micOn);
+    if (error) this.say(error);
+  }
+
+  toggleAll(): void {
+    this.voice.setAll(!this.voice.state.allOn);
+  }
+
+  /** Local mute only: this device stops playing that player. */
+  toggleMute(id: string): void {
+    this.voice.setMuted(id, !this.voice.state.muted.includes(id));
+  }
+
   addFriendById(id: string): void {
     const friendId = id.trim().toLowerCase();
     if (!isValidFriendId(friendId)) return this.say('That friend code is not valid.');
@@ -249,7 +268,29 @@ export class Session {
   }
 
   private emit(): void {
+    this.syncVoice();
     this.onChange();
+  }
+
+  /** Keeps voice links in line with the party. Solo and no party means no links. */
+  private syncVoice(): void {
+    const party = this.party;
+    if (!party || this.role === 'idle' || this.role === 'joining') {
+      this.voice.sync('solo', null, []);
+      return;
+    }
+    const lineup = party.lineup ?? [];
+    const teamOf = (id: string): string | null => {
+      const slot = lineup.indexOf(id);
+      return slot < 0 ? null : teamOfSlot(party.mode, slot);
+    };
+    // Positions come from the match. In the lobby every player sits at the origin.
+    const origin = { x: 0, z: 0 };
+    const self = { id: this.profile.id, team: teamOf(this.profile.id), position: origin };
+    const peers = party.members
+      .filter((member) => member.id !== this.profile.id)
+      .map((member) => ({ id: member.id, team: teamOf(member.id), position: origin }));
+    this.voice.sync(party.mode, self, peers);
   }
 
   private reset(notice: string | null): void {
@@ -304,6 +345,10 @@ export class Session {
         return;
       case 'party-invite':
         this.onInvite(env);
+        return;
+      case 'voice-offer':
+      case 'voice-answer':
+        if (age <= FRESH_SECONDS) void this.voice.handle(env);
         return;
       default:
         return;
