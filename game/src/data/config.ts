@@ -79,6 +79,15 @@ export const MATCH_TEMP = {
 } as const;
 
 /**
+ * Loot box placeholders until a map and contents are settled. The count is
+ * scaled by each mode's lootScale, so Solo gets fewer boxes than a full mode.
+ */
+export const LOOT_TEMP = {
+  baseCount: 10,
+  pickupRadius: 1.5,
+} as const;
+
+/**
  * Online settings. The project has no server of its own, so every service here
  * is a free public one. See the report for what each one was checked against.
  */
