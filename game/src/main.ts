@@ -9,10 +9,7 @@ import { CATEGORY_LABEL, GUNS, findGun, type Category, type GunDef } from './dat
 import { buildGunModel } from './render/gunModel';
 import { loadSave, type LoadResult } from './save/store';
 import { drawTakaIcon, formatTaka } from './ui/taka';
-import { createMatch, timeLeft, updateMatch, type MatchState } from './match/match';
-import { spawnLootBoxes, tryPickup, type LootBox } from './match/loot';
-import { LootBoxView } from './match/lootView';
-import { createEventTracker, dueEvents, type EventTracker } from './events/events';
+import { MatchGame } from './match/matchScene';
 import { Session } from './online/session';
 import { createParty, start as startParty } from './party/party';
 import { mountLobby } from './ui/lobby';
@@ -235,6 +232,8 @@ function start(): void {
   const lobbyButton = required<HTMLButtonElement>('lobby-button');
   const soloButton = required<HTMLButtonElement>('solo-button');
   const matchHud = required<HTMLElement>('match-hud');
+  const merchant = required<HTMLElement>('merchant');
+  const viewerControls = required<HTMLElement>('viewer-controls');
   const lobby = required<HTMLElement>('lobby');
 
   const viewport = createViewport(canvas);
@@ -262,7 +261,8 @@ function start(): void {
   input.bindTouchButton(fireButton, 'fire');
   input.bindTouchButton(reloadButton, 'reload');
 
-  // The save is read only. The viewer shows the balance and never writes to it.
+  // The gun viewer reads the save and never writes to it. The match writes the
+  // save only when the player settles the loot.
   loadSave()
     .then((result) => viewer.setSaveResult(result))
     .catch((error: unknown) => viewer.setSaveError(error instanceof Error ? error.message : 'unreadable'));
@@ -276,71 +276,56 @@ function start(): void {
   redraw = mountLobby(lobby, session, { openViewer: () => showLobby(false) });
   lobbyButton.addEventListener('click', () => showLobby(true));
 
-  // Solo is offline: the local player plus bots fill the sixteen slots, and
-  // the whole flow runs here without any network. Clicking again restarts it.
-  let match: MatchState | null = null;
-  let loot: LootBox[] = [];
-  let lootView: LootBoxView | null = null;
-  let localSlot = 0;
-  let matchHudKey = '';
-  let events: EventTracker = createEventTracker();
-  let lastEvent = '';
+  // Solo is offline. The match runs in its own 3D scene; the gun viewer waits
+  // behind it and comes back when the match is over.
+  let match: MatchGame | null = null;
+
+  const endMatch = (): void => {
+    if (match) match.dispose();
+    match = null;
+    viewerControls.hidden = false;
+  };
 
   const startSoloMatch = (): void => {
     const profile = loadProfile();
     const outcome = startParty(createParty('', 'solo', profile));
     if (!outcome.ok || !outcome.state.lineup) return;
-    match = createMatch('solo', outcome.state.lineup);
-    localSlot = outcome.state.lineup.indexOf(profile.id);
-    loot = spawnLootBoxes('solo');
-    if (lootView) {
-      viewer.scene.remove(lootView.group);
-      lootView.dispose();
-    }
-    lootView = new LootBoxView();
-    lootView.sync(loot);
-    viewer.scene.add(lootView.group);
-    matchHudKey = '';
-    events = createEventTracker();
-    lastEvent = '';
-    showLobby(false);
+    const lineup = outcome.state.lineup;
+    loadSave()
+      .then((result) => {
+        endMatch();
+        match = new MatchGame({
+          renderer: viewport.renderer,
+          input,
+          hud: matchHud,
+          panelRoot: merchant,
+          save: result.data,
+          lineup,
+          localPlayerId: profile.id,
+          onExit: (save, summary) => {
+            endMatch();
+            matchHud.textContent = summary;
+            viewer.setSaveResult({ data: save, fresh: false, recoveredFromBackup: false });
+            showLobby(true);
+          },
+        });
+        viewerControls.hidden = true;
+        showLobby(false);
+      })
+      .catch((error: unknown) => {
+        viewer.setSaveError(error instanceof Error ? error.message : 'unreadable');
+      });
   };
   soloButton.addEventListener('click', startSoloMatch);
 
-  const updateMatchHud = (): void => {
-    if (!match) {
-      matchHud.textContent = '';
-      return;
-    }
-    const remaining = loot.filter((lootBox) => !lootBox.collected).length;
-    const key = `${match.phase}|${Math.ceil(timeLeft(match))}|${remaining}|${lastEvent}`;
-    if (key === matchHudKey) return;
-    matchHudKey = key;
-    if (match.phase === 'ended') {
-      matchHud.textContent = 'Match ended';
-      return;
-    }
-    const seconds = Math.ceil(timeLeft(match));
-    const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-    const eventText = lastEvent ? ` · ${lastEvent}` : '';
-    matchHud.textContent = `Solo match · ${clock} · Loot ${remaining}${eventText}`;
-  };
-
   const loop = new GameLoop(viewport.renderer, {
     update: (step) => {
-      viewer.update(step);
-      if (!match) return;
-      updateMatch(match, step);
-      for (const event of dueEvents(events, match.elapsedSeconds)) lastEvent = event.label;
-      const me = match.participants.find((participant) => participant.slot === localSlot);
-      if (me && match.phase === 'running') {
-        tryPickup(loot, me.position, me.slot);
-        lootView?.sync(loot);
-      }
+      if (match) match.update(step);
+      else viewer.update(step);
     },
-    render: () => {
-      viewer.render();
-      updateMatchHud();
+    render: (alpha) => {
+      if (match) match.render(alpha);
+      else viewer.render();
     },
   });
   loop.start();
