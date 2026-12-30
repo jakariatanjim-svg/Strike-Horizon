@@ -11,7 +11,7 @@ export interface ModeRule {
   label: string;
   maxPlayers: number;
   teamSize: number;
-  /** Solo is offline, against bots only. */
+  /** True when the mode needs no network, for example a bot-only practice match. */
   offline: boolean;
   voice: 'team-and-all' | 'proximity' | 'none';
   /** Multiplier for loot spawned in this mode. TEMP. */
@@ -19,11 +19,19 @@ export interface ModeRule {
 }
 
 export const MODES: Readonly<Record<ModeId, ModeRule>> = {
-  solo: { label: 'Solo', maxPlayers: 1, teamSize: 1, offline: true, voice: 'none', lootScale: 0.6 },
+  solo: { label: 'Solo', maxPlayers: 16, teamSize: 1, offline: false, voice: 'none', lootScale: 0.6 },
   duo: { label: 'Duo', maxPlayers: 10, teamSize: 2, offline: false, voice: 'team-and-all', lootScale: 1 },
   squad: { label: 'Squad', maxPlayers: 8, teamSize: 4, offline: false, voice: 'team-and-all', lootScale: 1 },
   ffa: { label: 'Free-for-all', maxPlayers: 10, teamSize: 1, offline: false, voice: 'proximity', lootScale: 1 },
 };
+
+/**
+ * A party is a group of friends who queue together. Solo has no party voice.
+ * Empty match slots are filled with bots. TEMP: the owner may change the limit later.
+ */
+export const PARTY = {
+  maxSize: 10,
+} as const;
 
 export const RESPAWN = {
   /** Seconds after death before the player comes back with the default loadout. */
