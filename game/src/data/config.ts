@@ -77,3 +77,28 @@ export const MATCH_TEMP = {
   durationSeconds: 900,
   extractionLockSeconds: 120,
 } as const;
+
+/**
+ * Online settings. The project has no server of its own, so every service here
+ * is a free public one. See the report for what each one was checked against.
+ */
+export const ONLINE = {
+  /** ntfy.sh carries only short signaling messages: join requests, offers, answers and invites. */
+  signalingBase: 'https://ntfy.sh',
+  topicPrefix: 'sh',
+  /** Free public STUN servers run by Google. */
+  stunUrls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'],
+  /** Open Relay Project TURN, using its published shared-secret login. */
+  turnUrls: [
+    'turn:staticauth.openrelay.metered.ca:80',
+    'turn:staticauth.openrelay.metered.ca:443',
+    'turn:staticauth.openrelay.metered.ca:443?transport=tcp',
+  ],
+  turnSecret: 'openrelayprojectsecret',
+  turnCredentialSeconds: 86400,
+  roomCodeLength: 6,
+  /** TEMP: time one connection attempt gets before the next rung of the ladder. */
+  attemptMs: 10000,
+  /** TEMP: time the host keeps a seat for a joining player who has not connected yet. */
+  joinSeatMs: 30000,
+} as const;
